@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
 import ConfirmModal from "./ConfirmModal";
 import EventForm from "./EventForm";
+import FilterPills from "./FilterPills";
 import { formatDateTime, formatPrice, summarizeEvents } from "./rules";
 
 const ADMIN_FILTERS = [
@@ -148,27 +149,12 @@ export default function AdminDashboard({ notify }) {
         <p className="text-sm font-medium text-slate-700">
           Showing {visibleEvents.length} of {events.length} event{events.length === 1 ? "" : "s"}
         </p>
-        <div
-          role="group"
-          aria-label="Filter admin events"
-          className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
-        >
-          {ADMIN_FILTERS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              aria-pressed={timeFilter === opt.id}
-              onClick={() => setTimeFilter(opt.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                timeFilter === opt.id
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+        <FilterPills
+          label="Filter admin events"
+          options={ADMIN_FILTERS}
+          value={timeFilter}
+          onChange={setTimeFilter}
+        />
       </div>
 
       {loading ? (

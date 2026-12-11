@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
 import ConfirmModal from "./ConfirmModal";
+import FilterPills from "./FilterPills";
 import { canCancel, formatDateTime, formatPrice } from "./rules";
 
 const STATUS_FILTERS = [
@@ -82,27 +83,12 @@ export default function Bookings({ notify, onBrowseEvents }) {
               Cancelled: {counts.cancelled}
             </span>
           </div>
-          <div
-            role="group"
-            aria-label="Filter bookings by status"
-            className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
-          >
-            {STATUS_FILTERS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                aria-pressed={statusFilter === opt.id}
-                onClick={() => setStatusFilter(opt.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                  statusFilter === opt.id
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          <FilterPills
+            label="Filter bookings by status"
+            options={STATUS_FILTERS}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
         </div>
       </div>
 
