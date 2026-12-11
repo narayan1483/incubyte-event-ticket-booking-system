@@ -254,4 +254,55 @@ describe("EventSphere frontend components", () => {
     expect(await screen.findByText("Jazz Night")).toBeInTheDocument();
     expect(screen.queryByText("Summit 2026")).not.toBeInTheDocument();
   });
+
+  test("AdminDashboard filters events by All, Upcoming, and Past while keeping summaries", async () => {
+    const pastIso = new Date(Date.now() - 86400000 * 2).toISOString();
+    mockFetch({
+      "GET /api/events?include_past=true": [
+        {
+          id: 1,
+          code: "UP1",
+          name: "Future Gala",
+          venue: "Delhi",
+          category: "Music",
+          starts_at: futureIso,
+          ticket_price: 500,
+          seats: 12,
+          booking_count: 1,
+        },
+        {
+          id: 2,
+          code: "PAST1",
+          name: "Archive Meetup",
+          venue: "Mumbai",
+          category: "Tech",
+          starts_at: pastIso,
+          ticket_price: 0,
+          seats: 5,
+          booking_count: 0,
+        },
+      ],
+    });
+
+    render(<AdminDashboard notify={vi.fn()} />);
+    expect(await screen.findByText("Future Gala")).toBeInTheDocument();
+    expect(screen.getByText("Archive Meetup")).toBeInTheDocument();
+
+    const upcomingBtn = screen.getByRole("button", { name: /^upcoming$/i });
+    fireEvent.click(upcomingBtn);
+    expect(upcomingBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Future Gala")).toBeInTheDocument();
+    expect(screen.queryByText("Archive Meetup")).not.toBeInTheDocument();
+
+    const pastBtn = screen.getByRole("button", { name: /^past$/i });
+    fireEvent.click(pastBtn);
+    expect(pastBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Archive Meetup")).toBeInTheDocument();
+    expect(screen.queryByText("Future Gala")).not.toBeInTheDocument();
+
+    const allBtn = screen.getByRole("button", { name: /^all$/i });
+    fireEvent.click(allBtn);
+    expect(screen.getByText("Future Gala")).toBeInTheDocument();
+    expect(screen.getByText("Archive Meetup")).toBeInTheDocument();
+  });
 });
