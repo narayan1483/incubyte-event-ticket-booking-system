@@ -338,12 +338,12 @@ Actual verified results on Windows (Python 3.12.4, Node v24.14.1):
 - `make_admin.py` originally resolved relative `DB_PATH` values from the caller's working directory instead of `backend/`, causing a `no such table: users` error when run from the repository root with `backend/.env` loaded.
 - Automated headless browser verification caught `.local` email rejection by `email-validator` and an unsupported Tailwind v4 `backdrop-blur-xs` utility class.
 
-### Candidate Personal Review & Reflection (Complete Before Submission)
-> **TODO — Replace these prompts with your own honest answers in your own words before pushing:**
-> 1. **Code & Architecture Review**: Which backend and frontend files did you personally read and trace end-to-end, and how did you verify the booking/cancellation flow yourself?
-> 2. **Manual Testing Experience**: What did you test manually in your browser (customer booking, cancellation, admin event management, mobile view), and did anything surprise you?
-> 3. **Where AI Helped vs. Needed Guidance**: What parts did AI accelerate well, and which bugs or design tradeoffs required your review or correction?
-> 4. **Key Learning**: What is the main software craftsmanship or TDD takeaway you are carrying into the Incubyte interview?
+### My Personal Review & Reflection (To Be Completed Before Submission)
+> **TODO — Write your own honest answers here in your own simple words before pushing:**
+> 1. **What I personally reviewed and traced**: Which backend and frontend files did I read end-to-end, and how did I verify the booking/cancellation flow?
+> 2. **What I tested manually in the browser**: What did I verify myself across Customer Dashboard, My Bookings, Admin Dashboard, and mobile layout?
+> 3. **How I guided AI and caught issues**: Where did AI speed up my work, and which bugs, edge cases, or design tradeoffs did I review or fix?
+> 4. **What I learned**: What is my main takeaway on TDD, SQLite transactions, and software craftsmanship?
 
 ### Original AI Conversation Records
 Complete, unedited AI session exports or share links belong in [`prompts/`](prompts/README.md). See [`prompts/README.md`](prompts/README.md) for instructions on adding the exports from Claude, ChatGPT, and Antigravity.
