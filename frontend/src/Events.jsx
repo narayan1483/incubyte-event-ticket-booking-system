@@ -6,6 +6,7 @@ import {
   computeTotalPrice,
   formatDateTime,
   formatPrice,
+  getSeatStatus,
   isValidBookingQty,
 } from "./rules";
 
@@ -20,31 +21,18 @@ const FILTERS = [
 ];
 const DAY_EDGE = { date_from: "T00:00:00", date_to: "T23:59:59" };
 
-function SeatBadge({ seats, open }) {
-  if (!open && seats > 0) {
-    return (
-      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-        Event started
-      </span>
-    );
-  }
-  if (seats === 0) {
-    return (
-      <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-medium text-rose-700">
-        Sold out
-      </span>
-    );
-  }
-  if (seats <= 5) {
-    return (
-      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
-        Only {seats} left
-      </span>
-    );
-  }
+const SEAT_TONE_CLASSES = {
+  expired: "bg-slate-100 text-slate-600",
+  soldout: "bg-rose-100 text-rose-700",
+  low: "bg-amber-100 text-amber-800",
+  available: "bg-emerald-100 text-emerald-800",
+};
+
+function SeatBadge({ event }) {
+  const { label, tone } = getSeatStatus(event);
   return (
-    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-      {seats} seats available
+    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${SEAT_TONE_CLASSES[tone]}`}>
+      {label}
     </span>
   );
 }
@@ -77,7 +65,7 @@ function EventCard({ event, onRequestBook }) {
             <p className="text-xs text-slate-500">Ticket price</p>
             <p className="text-lg font-bold text-slate-900">{formatPrice(event.ticket_price)}</p>
           </div>
-          <SeatBadge seats={event.seats} open={open} />
+          <SeatBadge event={event} />
         </div>
       </div>
 

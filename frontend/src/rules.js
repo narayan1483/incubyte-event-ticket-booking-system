@@ -7,19 +7,37 @@ export const canCancel = (booking) =>
 
 export function formatPrice(amount) {
   const value = Number(amount);
-  if (!Number.isFinite(value) || value <= 0) return "Free";
+  if (!Number.isFinite(value) || value < 0) return "Invalid price";
+  if (value === 0) return "Free";
   return `₹${value.toLocaleString("en-IN")}`;
 }
 
 export function computeTotalPrice(ticketPrice, tickets) {
+  const price = Number(ticketPrice);
   const qty = Number(tickets);
-  if (!Number.isInteger(qty) || qty < 1) return 0;
-  return Number(ticketPrice) * qty;
+  if (!Number.isFinite(price) || price < 0 || !Number.isInteger(qty) || qty < 1) {
+    return 0;
+  }
+  return price * qty;
 }
 
 export function isValidBookingQty(qty, availableSeats) {
   const num = Number(qty);
-  return Number.isInteger(num) && num >= 1 && num <= availableSeats;
+  const seats = Number(availableSeats);
+  return Number.isInteger(seats) && seats > 0 && Number.isInteger(num) && num >= 1 && num <= seats;
+}
+
+export function getSeatStatus(event) {
+  if (!upcoming(event.starts_at)) {
+    return { label: "Event started", tone: "expired" };
+  }
+  if (event.seats <= 0) {
+    return { label: "Sold out", tone: "soldout" };
+  }
+  if (event.seats <= 5) {
+    return { label: `Only ${event.seats} left`, tone: "low" };
+  }
+  return { label: `${event.seats} seats available`, tone: "available" };
 }
 
 export function formatDateTime(iso) {
