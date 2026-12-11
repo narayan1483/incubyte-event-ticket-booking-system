@@ -185,4 +185,29 @@ describe("EventSphere frontend components", () => {
     fireEvent.click(adminTab);
     expect(await screen.findByText(/Admin Event Management/i)).toBeInTheDocument();
   });
+
+  test("Events displays clear validation error for inverted price or date search ranges", async () => {
+    const fetchSpy = vi.fn(async () => ({ ok: true, status: 200, json: async () => [] }));
+    globalThis.fetch = fetchSpy;
+
+    render(<Events userEmail="user@example.com" notify={vi.fn()} />);
+    await screen.findByText(/No upcoming events/i);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByLabelText(/min price/i), { target: { value: "1000" } });
+    fireEvent.change(screen.getByLabelText(/max price/i), { target: { value: "500" } });
+    fireEvent.click(screen.getByRole("button", { name: /^search$/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/min price cannot exceed max price/i);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByLabelText(/min price/i), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText(/max price/i), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText(/from date/i), { target: { value: "2026-12-20" } });
+    fireEvent.change(screen.getByLabelText(/to date/i), { target: { value: "2026-12-10" } });
+    fireEvent.click(screen.getByRole("button", { name: /^search$/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/from date cannot be after to date/i);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
 });

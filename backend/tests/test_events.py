@@ -76,3 +76,23 @@ def test_cannot_delete_event_with_bookings_preserving_history(client, admin, log
     res = client.delete(f"/api/events/{i}", headers=admin)
     assert res.status_code == 409
     assert len(client.get("/api/bookings/me", headers=user).json()) == 1
+
+def test_search_rejects_inverted_price_and_date_ranges_and_allows_equal_bounds(client, admin):
+    exact_time = when(5)
+    client.post("/api/events", json=event(code="EV1", starts_at=exact_time, ticket_price=500), headers=admin)
+
+    bad_price = client.get("/api/events/search", params={"min_price": 600, "max_price": 400}, headers=admin)
+    assert bad_price.status_code == 422
+    assert "min_price" in bad_price.json()["detail"].lower()
+
+    bad_dates = client.get("/api/events/search", params={"date_from": when(10), "date_to": when(5)}, headers=admin)
+    assert bad_dates.status_code == 422
+    assert "date_from" in bad_dates.json()["detail"].lower()
+
+    eq_price = client.get("/api/events/search", params={"min_price": 500, "max_price": 500}, headers=admin)
+    assert eq_price.status_code == 200
+    assert [e["code"] for e in eq_price.json()] == ["EV1"]
+
+    eq_date = client.get("/api/events/search", params={"date_from": exact_time, "date_to": exact_time}, headers=admin)
+    assert eq_date.status_code == 200
+    assert [e["code"] for e in eq_date.json()] == ["EV1"]
