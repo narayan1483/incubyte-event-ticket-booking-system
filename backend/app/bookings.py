@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StrictInt
+from .db import tx
 from .events import find_event, utc
 from .security import current_user, get_db
 
@@ -20,38 +21,41 @@ def find_booking(db, booking_id):
 
 @router.post("/events/{event_id}/book", status_code=201)
 def book(event_id: int, body: BookingIn, user=Depends(current_user), db=Depends(get_db)):
-    event = find_event(db, event_id)
-    if event["starts_at"] <= now():
-        raise HTTPException(409, "Event has already started")
-    with db:
-        # Check and decrement in one statement so concurrent requests cannot oversell.
+    with tx(db):
+        event = find_event(db, event_id)
+        moment = now()
+        if event["starts_at"] <= moment:
+            raise HTTPException(409, "Event has already started")
+        # Check and decrement atomically inside the write transaction.
         taken = db.execute("UPDATE events SET seats = seats - ? WHERE id=? AND seats >= ?",
                            (body.tickets, event_id, body.tickets))
         if not taken.rowcount:
             raise HTTPException(409, "Not enough seats available")
-        # Price is read inside the same transaction as the seat update.
-        price = find_event(db, event_id)["ticket_price"]
         cur = db.execute(
             "INSERT INTO bookings(user_id,event_id,tickets,total_price,booked_at,status)"
             " VALUES(?,?,?,?,?,'confirmed')",
-            (user["id"], event_id, body.tickets, price * body.tickets, now()))
+            (user["id"], event_id, body.tickets, event["ticket_price"] * body.tickets, moment))
     return find_booking(db, cur.lastrowid)
 
 @router.get("/bookings/me")
 def my_bookings(user=Depends(current_user), db=Depends(get_db)):
     rows = db.execute(
-        "SELECT b.*, e.name AS event_name, e.starts_at FROM bookings b"
-        " JOIN events e ON e.id = b.event_id WHERE b.user_id=? ORDER BY b.id DESC", (user["id"],))
+        "SELECT b.*, e.name AS event_name, e.code AS event_code,"
+        " e.venue AS event_venue, e.category AS event_category, e.starts_at"
+        " FROM bookings b JOIN events e ON e.id = b.event_id"
+        " WHERE b.user_id=? ORDER BY b.id DESC",
+        (user["id"],),
+    )
     return [dict(row) for row in rows]
 
 @router.post("/bookings/{booking_id}/cancel")
 def cancel(booking_id: int, user=Depends(current_user), db=Depends(get_db)):
-    booking = find_booking(db, booking_id)
-    if booking["user_id"] != user["id"]:
-        raise HTTPException(403, "You can cancel only your own booking")
-    if find_event(db, booking["event_id"])["starts_at"] <= now():
-        raise HTTPException(409, "Event has already started")
-    with db:
+    with tx(db):
+        booking = find_booking(db, booking_id)
+        if booking["user_id"] != user["id"]:
+            raise HTTPException(403, "You can cancel only your own booking")
+        if find_event(db, booking["event_id"])["starts_at"] <= now():
+            raise HTTPException(409, "Event has already started")
         changed = db.execute("UPDATE bookings SET status='cancelled'"
                              " WHERE id=? AND status='confirmed'", (booking_id,))
         if not changed.rowcount:

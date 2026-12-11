@@ -16,13 +16,13 @@ def test_list_shows_only_upcoming_and_search_filters(client, admin):
                                         category="music", starts_at=when(10), ticket_price=1200), headers=admin)
     client.post("/api/events", json=event(code="OLD", starts_at=when(-1)), headers=admin)
     assert [e["code"] for e in client.get("/api/events", headers=admin).json()] == ["EV1", "EV2"]
-    find = lambda q: client.get(f"/api/events/search?{q}", headers=admin).json()
-    assert len(find("name=rock&category=concert&max_price=500")) == 1
-    assert [e["code"] for e in find("venue=mumbai")] == ["EV2"]
-    assert [e["code"] for e in find(f"date_from={when(7)}&date_to={when(12)}")] == ["EV2"]
-    assert [e["code"] for e in find("min_price=1000&max_price=1500")] == ["EV2"]
-    assert len(find("name=&category=")) == 2
-    assert find("min_price=1501") == []
+    find = lambda **params: client.get("/api/events/search", params=params, headers=admin).json()
+    assert len(find(name="rock", category="concert", max_price=500)) == 1
+    assert [e["code"] for e in find(venue="mumbai")] == ["EV2"]
+    assert [e["code"] for e in find(date_from=when(7), date_to=when(12))] == ["EV2"]
+    assert [e["code"] for e in find(min_price=1000, max_price=1500)] == ["EV2"]
+    assert len(find(name="", category="")) == 2
+    assert find(min_price=1501) == []
 
 def test_admin_can_include_past_events_but_customer_cannot(client, admin, login):
     client.post("/api/events", json=event(), headers=admin)

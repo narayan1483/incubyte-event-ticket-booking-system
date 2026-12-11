@@ -1,4 +1,5 @@
-"""SQLite persistence: schema and connection helpers."""
+"""SQLite persistence: schema, connection, and transaction helpers."""
+from contextlib import contextmanager
 import sqlite3
 
 SCHEMA = """
@@ -13,18 +14,41 @@ CREATE TABLE IF NOT EXISTS bookings(id INTEGER PRIMARY KEY,
 """
 
 def connect(path):
-    conn = sqlite3.connect(path, check_same_thread=False)
+    conn = sqlite3.connect(path, timeout=15.0, isolation_level=None, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
+
+@contextmanager
+def tx(conn):
+    """Acquire an IMMEDIATE write lock before reads so concurrent checks stay consistent."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield conn
+    except Exception:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
+    else:
+        if conn.in_transaction:
+            conn.execute("COMMIT")
 
 def init(path):
     conn = connect(path)
-    conn.executescript(SCHEMA)
-    conn.close()
+    try:
+        if path != ":memory:":
+            conn.execute("PRAGMA journal_mode = WAL")
+        conn.executescript(SCHEMA)
+    finally:
+        conn.close()
 
 def make_admin(path, email):
     conn = connect(path)
-    with conn:
-        conn.execute("UPDATE users SET is_admin=1 WHERE email=?", (email,))
-    conn.close()
+    try:
+        with tx(conn):
+            cur = conn.execute("UPDATE users SET is_admin=1 WHERE lower(email)=?",
+                               (email.strip().lower(),))
+            return cur.rowcount > 0
+    finally:
+        conn.close()

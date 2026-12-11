@@ -56,7 +56,8 @@ def test_concurrent_booking_and_admin_past_update_respects_time_boundary(client,
 
     def move_to_past():
         barrier.wait(timeout=5)
-        return client.put(f"/api/events/{event_id}", json=event(starts_at=when(-1)), headers=admin).status_code
+        payload = {k: v for k, v in event(starts_at=when(-1)).items() if k != "seats"}
+        return client.put(f"/api/events/{event_id}", json=payload, headers=admin).status_code
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         f_book = pool.submit(try_book)
