@@ -60,3 +60,24 @@ def test_free_event_booking_and_user_isolation(client, admin, login):
     assert alice_bookings[0]["event_code"] == "FREE1"
     assert alice_bookings[0]["event_venue"] == "Raipur"
     assert bob_bookings == []
+
+def test_my_bookings_supports_status_filter_and_rejects_invalid_status(client, admin, login):
+    event_id = create(client, admin, seats=10)
+    alice = login("alice2@x.com")
+    bob = login("bob2@x.com")
+
+    confirmed_id = book(client, alice, event_id, tickets=1).json()["id"]
+    cancelled_id = book(client, alice, event_id, tickets=2).json()["id"]
+    book(client, bob, event_id, tickets=1)
+    client.post(f"/api/bookings/{cancelled_id}/cancel", headers=alice)
+
+    confirmed = client.get("/api/bookings/me", params={"status": "confirmed"}, headers=alice)
+    assert confirmed.status_code == 200
+    assert [b["id"] for b in confirmed.json()] == [confirmed_id]
+
+    cancelled = client.get("/api/bookings/me", params={"status": "cancelled"}, headers=alice)
+    assert cancelled.status_code == 200
+    assert [b["id"] for b in cancelled.json()] == [cancelled_id]
+
+    invalid = client.get("/api/bookings/me", params={"status": "pending"}, headers=alice)
+    assert invalid.status_code == 422

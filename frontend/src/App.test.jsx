@@ -210,4 +210,48 @@ describe("EventSphere frontend components", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/from date cannot be after to date/i);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
+
+  test("Bookings renders All, Confirmed, and Cancelled filter controls backed by API", async () => {
+    const confirmedBooking = {
+      id: 1,
+      event_name: "Summit 2026",
+      event_code: "CONF1",
+      event_venue: "Pune",
+      event_category: "Tech",
+      starts_at: futureIso,
+      tickets: 1,
+      total_price: 500,
+      booked_at: new Date().toISOString(),
+      status: "confirmed",
+    };
+    const cancelledBooking = {
+      ...confirmedBooking,
+      id: 2,
+      event_name: "Jazz Night",
+      event_code: "JAZZ1",
+      status: "cancelled",
+    };
+
+    mockFetch({
+      "GET /api/bookings/me?status=confirmed": [confirmedBooking],
+      "GET /api/bookings/me?status=cancelled": [cancelledBooking],
+      "GET /api/bookings/me": [confirmedBooking, cancelledBooking],
+    });
+
+    render(<Bookings notify={vi.fn()} />);
+    expect(await screen.findByText("Summit 2026")).toBeInTheDocument();
+    expect(screen.getByText("Jazz Night")).toBeInTheDocument();
+
+    const confirmedBtn = screen.getByRole("button", { name: /^confirmed$/i });
+    fireEvent.click(confirmedBtn);
+    expect(confirmedBtn).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(screen.queryByText("Jazz Night")).not.toBeInTheDocument());
+    expect(screen.getByText("Summit 2026")).toBeInTheDocument();
+
+    const cancelledBtn = screen.getByRole("button", { name: /^cancelled$/i });
+    fireEvent.click(cancelledBtn);
+    expect(cancelledBtn).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByText("Jazz Night")).toBeInTheDocument();
+    expect(screen.queryByText("Summit 2026")).not.toBeInTheDocument();
+  });
 });
