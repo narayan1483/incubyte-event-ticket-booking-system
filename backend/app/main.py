@@ -1,6 +1,6 @@
 import os
 from fastapi import FastAPI
-from . import auth
+from . import auth, events
 from .db import init
 
 def create_app(db_path=None, secret=None):
@@ -9,4 +9,5 @@ def create_app(db_path=None, secret=None):
     app.state.secret = secret or os.environ["JWT_SECRET"]
     init(app.state.db_path)
     app.include_router(auth.router)
+    app.include_router(events.router)
     return app
