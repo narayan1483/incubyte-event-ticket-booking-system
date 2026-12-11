@@ -41,7 +41,7 @@ describe("EventSphere frontend components", () => {
     fireEvent.click(screen.getByRole("button", { name: /show password/i }));
     expect(passwordInput).toHaveAttribute("type", "text");
 
-    fireEvent.click(screen.getByRole("button", { name: /create account/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /create account/i }));
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: "demo@example.com" } });
     fireEvent.change(screen.getByLabelText(/^Password/i), { target: { value: "secret123" } });
     fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: "mismatch123" } });
@@ -169,5 +169,20 @@ describe("EventSphere frontend components", () => {
     render(<App />);
     expect(await screen.findByText(/EventSphere/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /admin dashboard/i })).not.toBeInTheDocument();
+  });
+
+  test("App renders Admin Dashboard tab for admin users", async () => {
+    sessionStorage.setItem("token", "t");
+    sessionStorage.setItem("admin", "true");
+    sessionStorage.setItem("email", "admin@example.com");
+    mockFetch({
+      "GET /api/events/search?": [],
+      "GET /api/events?include_past=true": [],
+    });
+
+    render(<App />);
+    const adminTab = await screen.findByRole("button", { name: /admin dashboard/i });
+    fireEvent.click(adminTab);
+    expect(await screen.findByText(/Admin Event Management/i)).toBeInTheDocument();
   });
 });
