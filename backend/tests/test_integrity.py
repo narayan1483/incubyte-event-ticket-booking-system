@@ -4,7 +4,9 @@ from threading import Barrier
 
 import jwt
 import pytest
-from conftest import event
+from fastapi.testclient import TestClient
+from app.main import create_app
+from conftest import event, when
 
 
 def test_signed_token_without_subject_is_rejected(client):
@@ -18,6 +20,55 @@ def test_signed_token_without_expiry_is_rejected(client, login):
     claims = jwt.decode(headers["Authorization"].split()[1], client.app.state.secret, algorithms=["HS256"])
     token = jwt.encode({"sub": claims["sub"]}, client.app.state.secret, algorithm="HS256")
     assert client.get("/api/events", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+
+
+def test_expired_or_unknown_user_token_is_rejected(client):
+    secret = client.app.state.secret
+    expired = jwt.encode({"sub": "1", "exp": datetime.now(timezone.utc) - timedelta(minutes=1)},
+                         secret, algorithm="HS256")
+    unknown = jwt.encode({"sub": "9999", "exp": datetime.now(timezone.utc) + timedelta(minutes=5)},
+                         secret, algorithm="HS256")
+    assert client.get("/api/events", headers={"Authorization": f"Bearer {expired}"}).status_code == 401
+    assert client.get("/api/events", headers={"Authorization": f"Bearer {unknown}"}).status_code == 401
+
+
+def test_persistence_across_app_restart(db_path, admin, client, login):
+    event_id = client.post("/api/events", json=event(seats=10), headers=admin).json()["id"]
+    user = login("persist@x.com")
+    client.post(f"/api/events/{event_id}/book", json={"tickets": 4}, headers=user)
+
+    restarted_client = TestClient(create_app(db_path, secret=client.app.state.secret))
+    login_res = restarted_client.post("/api/auth/login", json={"email": "persist@x.com", "password": "password123"})
+    assert login_res.status_code == 200
+    headers = {"Authorization": f"Bearer {login_res.json()['token']}"}
+    assert restarted_client.get("/api/events", headers=headers).json()[0]["seats"] == 6
+    assert restarted_client.get("/api/bookings/me", headers=headers).json()[0]["tickets"] == 4
+
+
+def test_concurrent_booking_and_admin_past_update_respects_time_boundary(client, admin, login):
+    event_id = client.post("/api/events", json=event(seats=10), headers=admin).json()["id"]
+    user = login("race@x.com")
+    barrier = Barrier(2)
+
+    def try_book():
+        barrier.wait(timeout=5)
+        return client.post(f"/api/events/{event_id}/book", json={"tickets": 2}, headers=user).status_code
+
+    def move_to_past():
+        barrier.wait(timeout=5)
+        return client.put(f"/api/events/{event_id}", json=event(starts_at=when(-1)), headers=admin).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_book = pool.submit(try_book)
+        f_put = pool.submit(move_to_past)
+        book_code, put_code = f_book.result(), f_put.result()
+
+    assert put_code == 200
+    assert book_code in (201, 409)
+    ev = client.get("/api/events?include_past=true", headers=admin).json()[0]
+    bookings = client.get("/api/bookings/me", headers=user).json()
+    assert ev["seats"] == (8 if book_code == 201 else 10)
+    assert len(bookings) == (1 if book_code == 201 else 0)
 
 
 def test_concurrent_requests_cannot_oversell(client, admin, login):

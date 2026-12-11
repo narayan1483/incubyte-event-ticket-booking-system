@@ -40,3 +40,23 @@ def test_cannot_cancel_after_event_starts(client, admin):
     booking = book(client, admin, i).json()["id"]
     client.put(f"/api/events/{i}", json=event(starts_at=when(-1)), headers=admin)
     assert client.post(f"/api/bookings/{booking}/cancel", headers=admin).status_code == 409
+
+def test_booking_and_cancelling_missing_records_return_404(client, login):
+    user = login()
+    assert book(client, user, 9999).status_code == 404
+    assert client.post("/api/bookings/9999/cancel", headers=user).status_code == 404
+
+def test_free_event_booking_and_user_isolation(client, admin, login):
+    i = create(client, admin, code="FREE1", ticket_price=0, seats=5)
+    alice = login("alice@x.com")
+    bob = login("bob@x.com")
+    res = book(client, alice, i, tickets=3)
+    assert res.status_code == 201
+    assert res.json()["total_price"] == 0
+
+    alice_bookings = client.get("/api/bookings/me", headers=alice).json()
+    bob_bookings = client.get("/api/bookings/me", headers=bob).json()
+    assert len(alice_bookings) == 1
+    assert alice_bookings[0]["event_code"] == "FREE1"
+    assert alice_bookings[0]["event_venue"] == "Raipur"
+    assert bob_bookings == []

@@ -12,15 +12,53 @@ def test_duplicate_code_rejected_on_add_and_update(client, admin):
 
 def test_list_shows_only_upcoming_and_search_filters(client, admin):
     client.post("/api/events", json=event(), headers=admin)
+    client.post("/api/events", json=event(code="EV2", name="Jazz Gala", venue="Mumbai Arena",
+                                        category="music", starts_at=when(10), ticket_price=1200), headers=admin)
     client.post("/api/events", json=event(code="OLD", starts_at=when(-1)), headers=admin)
-    assert [e["code"] for e in client.get("/api/events", headers=admin).json()] == ["EV1"]
+    assert [e["code"] for e in client.get("/api/events", headers=admin).json()] == ["EV1", "EV2"]
     find = lambda q: client.get(f"/api/events/search?{q}", headers=admin).json()
     assert len(find("name=rock&category=concert&max_price=500")) == 1
-    assert find("min_price=501") == []
+    assert [e["code"] for e in find("venue=mumbai")] == ["EV2"]
+    assert [e["code"] for e in find(f"date_from={when(7)}&date_to={when(12)}")] == ["EV2"]
+    assert [e["code"] for e in find("min_price=1000&max_price=1500")] == ["EV2"]
+    assert len(find("name=&category=")) == 2
+    assert find("min_price=1501") == []
+
+def test_admin_can_include_past_events_but_customer_cannot(client, admin, login):
+    client.post("/api/events", json=event(), headers=admin)
+    client.post("/api/events", json=event(code="OLD", starts_at=when(-1)), headers=admin)
+    assert client.get("/api/events?include_past=true", headers=login()).status_code == 403
+    codes = [e["code"] for e in client.get("/api/events?include_past=true", headers=admin).json()]
+    assert set(codes) == {"EV1", "OLD"}
+
+def test_update_preserves_seats_when_omitted_and_rejects_blank_fields(client, admin, login):
+    created = client.post("/api/events", json=event(seats=10), headers=admin).json()
+    customer = login()
+    client.post(f"/api/events/{created['id']}/book", json={"tickets": 3}, headers=customer)
+
+    payload = event(name="  Rock Night Live  ", ticket_price=750)
+    payload.pop("seats")
+    updated = client.put(f"/api/events/{created['id']}", json=payload, headers=admin)
+    assert updated.status_code == 200
+    assert updated.json()["name"] == "Rock Night Live"
+    assert updated.json()["seats"] == 7
+    assert updated.json()["booking_count"] == 1
+
+    assert client.post("/api/events", json=event(code="   "), headers=admin).status_code == 422
+    assert client.put("/api/events/9999", json=event(), headers=admin).status_code == 404
 
 def test_add_seats_and_delete(client, admin):
     i = client.post("/api/events", json=event(), headers=admin).json()["id"]
     r = client.post(f"/api/events/{i}/add-seats", json={"seats": 50}, headers=admin)
     assert r.json()["seats"] == 60
+    assert client.post("/api/events/9999/add-seats", json={"seats": 5}, headers=admin).status_code == 404
     assert client.delete(f"/api/events/{i}", headers=admin).status_code == 204
     assert client.delete(f"/api/events/{i}", headers=admin).status_code == 404
+
+def test_cannot_delete_event_with_bookings_preserving_history(client, admin, login):
+    i = client.post("/api/events", json=event(), headers=admin).json()["id"]
+    user = login()
+    client.post(f"/api/events/{i}/book", json={"tickets": 2}, headers=user)
+    res = client.delete(f"/api/events/{i}", headers=admin)
+    assert res.status_code == 409
+    assert len(client.get("/api/bookings/me", headers=user).json()) == 1
