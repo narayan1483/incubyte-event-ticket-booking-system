@@ -20,3 +20,13 @@ app/security.py      35      3    91%
 -------------------------------------
 TOTAL               195      6    97%
 16 passed, 1 warning in 2.25s
+
+ RUN  v2.1.8 /home/claude/tb/frontend
+
+ ✓ src/rules.test.js (2 tests) 2ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  12:01:29
+   Duration  497ms (transform 34ms, setup 0ms, collect 16ms, tests 2ms, environment 0ms, prepare 229ms)
+
