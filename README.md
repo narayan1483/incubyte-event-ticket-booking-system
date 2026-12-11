@@ -325,8 +325,8 @@ Actual verified results on Windows (Python 3.12.4, Node v24.14.1):
 ## My AI Usage
 
 ### Tool Contributions
-- **Claude**: Generated the initial full-stack starter implementation (`backend/`, `frontend/`), initial Pytest suite, initial Vitest rule tests, and starter setup notes (`Co-authored-by: Claude <AI@users.noreply.github.com>`).
-- **ChatGPT**: Selected the single clean starter base, added regression tests for missing JWT `sub`/`exp` claims and concurrent booking/cancellation invariants, fixed JWT validation, and configured GitHub Actions CI (`Co-authored-by: ChatGPT <AI@users.noreply.github.com>`).
+- **Claude (Starter Base)**: The initial full-stack starter commits (`9cf460c`–`345969b`), initial Pytest suite, initial Vitest rule tests, and starter setup notes came from a Claude-co-authored starter implementation brought into the repository (`Co-authored-by: Claude <AI@users.noreply.github.com>`). The candidate did not run a separate direct Claude web chat.
+- **ChatGPT**: Evaluated starter approaches, selected the single clean base, added regression tests for missing JWT `sub`/`exp` claims and concurrent booking/cancellation invariants, fixed JWT validation, and configured GitHub Actions CI (`Co-authored-by: ChatGPT <AI@users.noreply.github.com>`).
 - **Antigravity (Gemini)**: Audited the repository and Windows environment; hardened SQLite transactions (`BEGIN IMMEDIATE`), email/text validation, and admin controls; redesigned the UI into **EventSphere**; implemented all five TDD improvements (case-insensitive unique event codes with `idx_events_code_nocase`, backend/frontend search range validation, extracted `getSeatStatus` and price validation in `rules.js`, `GET /api/bookings/me?status=...` filtering, Admin Dashboard `All / Upcoming / Past` filters, and shared `FilterPills` refactor); fixed `make_admin.py` relative `DB_PATH` resolution and Tailwind v3 `backdrop-blur-sm`; executed live Chrome E2E verification and screenshot capture; and authored supporting documentation (`Co-authored-by: Gemini <AI@users.noreply.github.com>`).
 
 ### AI Issues Caught & Resolved During Verification
@@ -342,7 +342,9 @@ Actual verified results on Windows (Python 3.12.4, Node v24.14.1):
 > 4. **What I learned**: What is my main takeaway on TDD, SQLite transactions, and software craftsmanship?
 
 ### Original AI Conversation Records
-Complete, unedited original exports or permitted share links belong in [`prompts/`](prompts/README.md). `prompts/antigravity-transcript.jsonl` is included (with permitted redactions for local machine paths and local demo passwords). Add your Claude and ChatGPT records following [`prompts/README.md`](prompts/README.md).
+Complete, unedited original records for the candidate's sessions are indexed in [`prompts/README.md`](prompts/README.md):
+- [`prompts/chatgpt-share-link.txt`](prompts/chatgpt-share-link.txt) (ChatGPT public share link)
+- [`prompts/antigravity-transcript.jsonl`](prompts/antigravity-transcript.jsonl) (Antigravity / Gemini session transcript with permitted local path and demo-password redactions)
 
 ---
 

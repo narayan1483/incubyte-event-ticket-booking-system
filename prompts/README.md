@@ -1,22 +1,13 @@
 # Original AI Conversation Records
 
-Incubyte requires the **complete, unedited original conversation exports or permitted public share links** for every AI-assisted session used in this assessment.
+This directory contains the complete, unedited AI conversation records (or public share links) for this assessment, with permitted redactions only for local machine paths and local demo credentials.
 
-- Do **not** replace original conversations with summaries, paraphrases, or edited excerpts.
-- Only redact secrets, personal contact details, or local filesystem paths if needed.
+## Index
 
-## What to place in this directory
+| Tool | File | Scope | Notes |
+| --- | --- | --- | --- |
+| **ChatGPT** | [chatgpt-share-link.txt](chatgpt-share-link.txt) | Starter review, JWT claim fix, concurrency tests, CI setup | Public share link (`https://chatgpt.com/share/6b1c0fad-9b30-83ec-9de2-8543377ab51f`), verified HTTP `200` |
+| **Antigravity (Gemini)** | [antigravity-transcript.jsonl](antigravity-transcript.jsonl) | Repo & Windows audit, SQLite `BEGIN IMMEDIATE`, EventSphere UI, 5 TDD improvements, E2E verification, screenshots & docs | Complete raw session transcript (`511` lines); local paths (`<USER_HOME>`) and local demo passwords redacted |
 
-Add one file (or share link file) per AI tool used across the project:
-
-1. **Claude** (initial full-stack starter & TDD commits `9cf460c`–`345969b`):
-   - Open the original Claude conversation in your browser.
-   - Export the full chat or create a share link, and save it here as `prompts/claude-session.md` (or `prompts/claude-share-link.txt`).
-2. **ChatGPT** (review, JWT fix, concurrency tests & CI commits `cfc1903`–`b226f1a`):
-   - Open the original ChatGPT conversation, click **Share -> Create link** (or export the conversation JSON/Markdown from **Settings -> Data controls**), and save it here as `prompts/chatgpt-session.md` (or `prompts/chatgpt-share-link.txt`).
-3. **Antigravity / Gemini** (backend hardening, EventSphere UI, E2E verification & docs commits `8bb457d` onward):
-   - Antigravity stores the complete raw conversation transcript for this session locally. Copy it directly from Windows PowerShell without summarizing or editing:
-     ```powershell
-     Copy-Item "$env:USERPROFILE\.gemini\antigravity\brain\5f95da6a-d4d1-4e5a-ac0c-0a8ede6e8e0c\.system_generated\logs\transcript.jsonl" -Destination "prompts/antigravity-transcript.jsonl"
-     ```
-   - Inspect `prompts/antigravity-transcript.jsonl` to confirm no personal credentials or unwanted local machine paths remain before committing.
+### Note on Starter Commits
+Commits `9cf460c`–`345969b` originated from the Claude-co-authored starter implementation brought into the project during the ChatGPT workflow (`Co-authored-by: Claude <AI@users.noreply.github.com>` is preserved in Git history). No separate direct Claude web chat was run by the candidate, so no separate `claude-share-link.txt` exists.
