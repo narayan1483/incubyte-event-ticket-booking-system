@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StrictInt
 from .db import tx
@@ -38,13 +39,22 @@ def book(event_id: int, body: BookingIn, user=Depends(current_user), db=Depends(
     return find_booking(db, cur.lastrowid)
 
 @router.get("/bookings/me")
-def my_bookings(user=Depends(current_user), db=Depends(get_db)):
+def my_bookings(
+    status: Optional[Literal["confirmed", "cancelled"]] = None,
+    user=Depends(current_user),
+    db=Depends(get_db),
+):
+    clauses = ["b.user_id=?"]
+    params = [user["id"]]
+    if status is not None:
+        clauses.append("b.status=?")
+        params.append(status)
     rows = db.execute(
-        "SELECT b.*, e.name AS event_name, e.code AS event_code,"
-        " e.venue AS event_venue, e.category AS event_category, e.starts_at"
-        " FROM bookings b JOIN events e ON e.id = b.event_id"
-        " WHERE b.user_id=? ORDER BY b.id DESC",
-        (user["id"],),
+        f"SELECT b.*, e.name AS event_name, e.code AS event_code,"
+        f" e.venue AS event_venue, e.category AS event_category, e.starts_at"
+        f" FROM bookings b JOIN events e ON e.id = b.event_id"
+        f" WHERE {' AND '.join(clauses)} ORDER BY b.id DESC",
+        params,
     )
     return [dict(row) for row in rows]
 

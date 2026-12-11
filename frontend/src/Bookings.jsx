@@ -3,8 +3,16 @@ import { api } from "./api";
 import ConfirmModal from "./ConfirmModal";
 import { canCancel, formatDateTime, formatPrice } from "./rules";
 
+const STATUS_FILTERS = [
+  { id: "all", label: "All" },
+  { id: "confirmed", label: "Confirmed" },
+  { id: "cancelled", label: "Cancelled" },
+];
+
 export default function Bookings({ notify, onBrowseEvents }) {
   const [items, setItems] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [counts, setCounts] = useState({ total: 0, confirmed: 0, cancelled: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [pendingCancel, setPendingCancel] = useState(null);
@@ -14,14 +22,23 @@ export default function Bookings({ notify, onBrowseEvents }) {
     setLoading(true);
     setError("");
     try {
-      const data = await api("/bookings/me");
+      const path =
+        statusFilter === "all" ? "/bookings/me" : `/bookings/me?status=${statusFilter}`;
+      const data = await api(path);
       setItems(data);
+      if (statusFilter === "all") {
+        setCounts({
+          total: data.length,
+          confirmed: data.filter((b) => b.status === "confirmed").length,
+          cancelled: data.filter((b) => b.status === "cancelled").length,
+        });
+      }
     } catch (e) {
       setError(e.message);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [statusFilter]);
 
   useEffect(() => {
     load();
@@ -44,9 +61,6 @@ export default function Bookings({ notify, onBrowseEvents }) {
     }
   }
 
-  const confirmedCount = items.filter((b) => b.status === "confirmed").length;
-  const cancelledCount = items.filter((b) => b.status === "cancelled").length;
-
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -56,16 +70,39 @@ export default function Bookings({ notify, onBrowseEvents }) {
             Review your ticket purchases and cancel eligible upcoming reservations.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs font-medium">
-          <span className="rounded-full bg-slate-200/80 px-3 py-1 text-slate-700">
-            Total: {items.length}
-          </span>
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-800">
-            Confirmed: {confirmedCount}
-          </span>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">
-            Cancelled: {cancelledCount}
-          </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap gap-2 text-xs font-medium">
+            <span className="rounded-full bg-slate-200/80 px-3 py-1 text-slate-700">
+              Total: {counts.total}
+            </span>
+            <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-800">
+              Confirmed: {counts.confirmed}
+            </span>
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">
+              Cancelled: {counts.cancelled}
+            </span>
+          </div>
+          <div
+            role="group"
+            aria-label="Filter bookings by status"
+            className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
+          >
+            {STATUS_FILTERS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={statusFilter === opt.id}
+                onClick={() => setStatusFilter(opt.id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  statusFilter === opt.id
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -83,12 +120,26 @@ export default function Bookings({ notify, onBrowseEvents }) {
         </div>
       ) : items.length === 0 ? (
         <div className="card py-12 text-center space-y-3">
-          <p className="text-base font-medium text-slate-800">You have no bookings yet.</p>
-          <p className="text-sm text-slate-500">Explore upcoming events to book your first tickets.</p>
-          {onBrowseEvents && (
-            <button type="button" className="btn" onClick={onBrowseEvents}>
-              Browse events
+          <p className="text-base font-medium text-slate-800">
+            {statusFilter === "all"
+              ? "You have no bookings yet."
+              : `No ${statusFilter} bookings found.`}
+          </p>
+          <p className="text-sm text-slate-500">
+            {statusFilter === "all"
+              ? "Explore upcoming events to book your first tickets."
+              : "Switch filters to view your other bookings."}
+          </p>
+          {statusFilter !== "all" ? (
+            <button type="button" className="btn-secondary" onClick={() => setStatusFilter("all")}>
+              Show all bookings
             </button>
+          ) : (
+            onBrowseEvents && (
+              <button type="button" className="btn" onClick={onBrowseEvents}>
+                Browse events
+              </button>
+            )
           )}
         </div>
       ) : (
