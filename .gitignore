@@ -4,3 +4,13 @@ __pycache__/
 .venv/
 node_modules/
 dist/
+.pytest_cache/
+*.db-wal
+*.db-shm
+*.db-journal
+.env
+.env.*
+!.env.example
+htmlcov/
+coverage/
+*.log
