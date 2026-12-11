@@ -1,0 +1,7 @@
+fastapi
+pydantic[email]
+pyjwt
+uvicorn
+httpx
+pytest
+pytest-cov
