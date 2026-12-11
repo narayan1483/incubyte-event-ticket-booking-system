@@ -10,6 +10,20 @@ def test_duplicate_code_rejected_on_add_and_update(client, admin):
     r = client.put(f"/api/events/{other['id']}", json=event(), headers=admin)
     assert r.status_code == 409
 
+def test_duplicate_code_rejected_case_insensitively_and_self_update_allowed(client, admin):
+    first = client.post("/api/events", json=event(code="EV1"), headers=admin)
+    assert first.status_code == 201
+    assert client.post("/api/events", json=event(code=" ev1 "), headers=admin).status_code == 409
+    assert client.post("/api/events", json=event(code="Ev1"), headers=admin).status_code == 409
+
+    other = client.post("/api/events", json=event(code="EV2"), headers=admin).json()
+    assert client.put(f"/api/events/{other['id']}", json=event(code=" ev1 "), headers=admin).status_code == 409
+
+    same = client.put(f"/api/events/{first.json()['id']}", json=event(code=" ev1 ", name="Updated Name"), headers=admin)
+    assert same.status_code == 200
+    assert same.json()["code"] == "EV1"
+    assert same.json()["name"] == "Updated Name"
+
 def test_list_shows_only_upcoming_and_search_filters(client, admin):
     client.post("/api/events", json=event(), headers=admin)
     client.post("/api/events", json=event(code="EV2", name="Jazz Gala", venue="Mumbai Arena",

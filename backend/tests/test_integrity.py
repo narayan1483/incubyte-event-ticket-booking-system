@@ -2,9 +2,11 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from threading import Barrier
 
+import sqlite3
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from app.db import connect
 from app.main import create_app
 from conftest import event, when
 
@@ -108,3 +110,30 @@ def test_concurrent_cancellation_restores_seats_only_once(client, admin, login):
 def test_customer_cannot_manage_events(client, admin, login, method, path, body):
     event_id = client.post("/api/events", json=event(), headers=admin).json()["id"]
     assert client.request(method, path.format(id=event_id), json=body, headers=login()).status_code == 403
+
+
+def test_concurrent_case_insensitive_event_codes_rejected(client, admin):
+    barrier = Barrier(2)
+
+    def create_code(code):
+        barrier.wait(timeout=5)
+        return client.post("/api/events", json=event(code=code), headers=admin).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(create_code, ["ev_race", "EV_RACE"])) == [201, 409]
+
+
+def test_db_unique_index_blocks_case_insensitive_duplicate_codes(client, db_path):
+    conn = connect(db_path)
+    try:
+        conn.execute(
+            "INSERT INTO events(code,name,venue,category,starts_at,ticket_price,seats)"
+            " VALUES('RAW1','N','V','C','2030-01-01T00:00:00+00:00',100,5)"
+        )
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO events(code,name,venue,category,starts_at,ticket_price,seats)"
+                " VALUES('raw1','N','V','C','2030-01-01T00:00:00+00:00',100,5)"
+            )
+    finally:
+        conn.close()
