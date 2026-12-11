@@ -10,14 +10,14 @@ Name              Stmts   Miss  Cover   Missing
 -----------------------------------------------
 app\__init__.py       0      0   100%
 app\auth.py          33      0   100%
-app\bookings.py      45      0   100%
+app\bookings.py      51      0   100%
 app\db.py            34      0   100%
-app\events.py        91      0   100%
+app\events.py        99      0   100%
 app\main.py          13      0   100%
 app\security.py      35      0   100%
 -----------------------------------------------
-TOTAL               251      0   100%
-Result: 32 passed, 1 warning (StarletteDeprecationWarning for httpx) in 20.76s
+TOTAL               265      0   100%
+Result: 37 passed, 1 warning (StarletteDeprecationWarning for httpx) in 21.96s
 
 ================================================================================
 2. Frontend Vitest Unit & Component Tests
@@ -25,12 +25,12 @@ Result: 32 passed, 1 warning (StarletteDeprecationWarning for httpx) in 20.76s
 Command: npm test --prefix frontend
 Runner: Vitest v2.1.9 (jsdom + @testing-library/react)
 
- ✓ src/rules.test.js (5 tests) 53ms
- ✓ src/App.test.jsx (6 tests) 652ms
+ ✓ src/rules.test.js (6 tests) 42ms
+ ✓ src/App.test.jsx (9 tests) 1034ms
 
 Test Files: 2 passed (2)
-Tests:      11 passed (11)
-Duration:   9.05s
+Tests:      15 passed (15)
+Duration:   10.06s
 
 ================================================================================
 3. Frontend Production Build
@@ -38,11 +38,11 @@ Duration:   9.05s
 Command: npm run build --prefix frontend
 Builder: vite v5.4.21
 
-✓ 39 modules transformed.
+✓ 40 modules transformed.
 dist/index.html                   0.48 kB | gzip:  0.32 kB
-dist/assets/index-DniAvjS1.css   23.03 kB | gzip:  4.38 kB
-dist/assets/index-DZgOto9V.js   174.65 kB | gzip: 54.04 kB
-✓ built in 5.11s
+dist/assets/index-CY-9NGZ0.css   23.06 kB | gzip:  4.38 kB
+dist/assets/index-DBzWsm58.js   176.77 kB | gzip: 54.61 kB
+✓ built in 5.07s
 
 ================================================================================
 4. Live Browser E2E & Persistence Verification (Headless Chrome + Uvicorn + Vite)
@@ -51,7 +51,10 @@ dist/assets/index-DZgOto9V.js   174.65 kB | gzip: 54.04 kB
 - Frontend Vite dev server verified at http://127.0.0.1:5173/
 - Admin account promotion verified via backend/make_admin.py
 - Created 4 sample upcoming events and topped up seats via Admin Dashboard UI
+- Verified Admin Dashboard All / Upcoming / Past filter controls
 - Registered customer account, previewed booking total, confirmed booking, and cancelled a second booking via Customer UI
+- Verified My Bookings All / Confirmed / Cancelled filter controls
+- Verified case-insensitive duplicate event code rejection (409) and inverted search price range rejection (422)
 - Verified mobile responsive layout (390x844): horizontal overflow = false
 - Restarted backend process and verified SQLite persistence across restart (4 events, CONF26 seats=78, ROCK26 seats=120, 2 bookings)
-- Captured 6 real screenshots in docs/screenshots/
+- Captured 6 refreshed screenshots in docs/screenshots/
