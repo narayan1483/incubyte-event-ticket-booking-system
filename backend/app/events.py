@@ -88,6 +88,10 @@ def search(name: Optional[str] = None, venue: Optional[str] = None, category: Op
            user=Depends(current_user), db=Depends(get_db)):
     if include_past and not user["is_admin"]:
         raise HTTPException(403, "Admin only")
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise HTTPException(422, "min_price cannot exceed max_price")
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise HTTPException(422, "date_from cannot be after date_to")
     filters = [
         None if include_past else ("e.starts_at > ?", utc(datetime.now(timezone.utc))),
         ("instr(lower(e.name), lower(?)) > 0", _non_empty(name)),

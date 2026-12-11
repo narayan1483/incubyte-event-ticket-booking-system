@@ -153,7 +153,21 @@ export default function Events({ userEmail, notify, onNavigateBookings }) {
 
   function handleSearch(e) {
     e.preventDefault();
-    const entries = [...new FormData(e.target)]
+    const raw = Object.fromEntries(new FormData(e.target));
+    if (
+      raw.min_price !== "" &&
+      raw.max_price !== "" &&
+      Number(raw.min_price) > Number(raw.max_price)
+    ) {
+      setError("Min price cannot exceed max price.");
+      return;
+    }
+    if (raw.date_from && raw.date_to && raw.date_from > raw.date_to) {
+      setError("From date cannot be after To date.");
+      return;
+    }
+    setError("");
+    const entries = Object.entries(raw)
       .filter(([, v]) => String(v).trim() !== "")
       .map(([k, v]) => [k, DAY_EDGE[k] ? new Date(v + DAY_EDGE[k]).toISOString() : v.trim()]);
     setQuery(new URLSearchParams(entries).toString());
@@ -161,6 +175,7 @@ export default function Events({ userEmail, notify, onNavigateBookings }) {
 
   function handleReset(e) {
     e.target.reset();
+    setError("");
     setQuery("");
   }
 
