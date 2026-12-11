@@ -25,6 +25,11 @@ class EventBase(BaseModel):
             raise ValueError("Field cannot be blank")
         return cleaned
 
+    @field_validator("code")
+    @classmethod
+    def uppercase_code(cls, v: str) -> str:
+        return v.upper()
+
     def row(self):
         data = self.model_dump()
         data["starts_at"] = utc(self.starts_at)

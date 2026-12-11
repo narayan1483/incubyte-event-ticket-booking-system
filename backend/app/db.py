@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT N
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, code TEXT UNIQUE NOT NULL,
   name TEXT, venue TEXT, category TEXT, starts_at TEXT, ticket_price INTEGER,
   seats INTEGER CHECK(seats >= 0));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_events_code_nocase ON events(code COLLATE NOCASE);
 CREATE TABLE IF NOT EXISTS bookings(id INTEGER PRIMARY KEY,
   user_id INTEGER REFERENCES users(id), event_id INTEGER REFERENCES events(id),
   tickets INTEGER, total_price INTEGER, booked_at TEXT, status TEXT);
