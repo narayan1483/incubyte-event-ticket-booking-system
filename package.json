@@ -1,0 +1,5 @@
+{"private":true,"scripts":{
+"setup":"python -m pip install -r backend/requirements.txt && npm install && npm install --prefix frontend",
+"dev":"concurrently -k \"python backend/dev.py\" \"npm run dev --prefix frontend\"",
+"test":"cd backend && python -m pytest --cov=app && cd ../frontend && npm test"},
+"devDependencies":{"concurrently":"9.1.2"}}
