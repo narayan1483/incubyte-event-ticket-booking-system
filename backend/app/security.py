@@ -30,7 +30,8 @@ def get_db(request: Request):
 
 def current_user(request: Request, creds=Depends(bearer), db=Depends(get_db)):
     try:
-        claims = jwt.decode(creds.credentials, request.app.state.secret, algorithms=["HS256"])
+        claims = jwt.decode(creds.credentials, request.app.state.secret, algorithms=["HS256"],
+                            options={"require": ["sub", "exp"]})
     except jwt.InvalidTokenError:
         raise HTTPException(401, "Invalid or expired token")
     user = db.execute("SELECT * FROM users WHERE id=?", (claims["sub"],)).fetchone()
