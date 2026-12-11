@@ -4,6 +4,12 @@ import ConfirmModal from "./ConfirmModal";
 import EventForm from "./EventForm";
 import { formatDateTime, formatPrice, summarizeEvents } from "./rules";
 
+const ADMIN_FILTERS = [
+  { id: "all", label: "All" },
+  { id: "upcoming", label: "Upcoming" },
+  { id: "past", label: "Past" },
+];
+
 function StatCard({ label, value, hint }) {
   return (
     <div className="card space-y-1">
@@ -16,6 +22,7 @@ function StatCard({ label, value, hint }) {
 
 export default function AdminDashboard({ notify }) {
   const [events, setEvents] = useState([]);
+  const [timeFilter, setTimeFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(null);
@@ -90,6 +97,12 @@ export default function AdminDashboard({ notify }) {
 
   const stats = summarizeEvents(events);
   const now = Date.now();
+  const visibleEvents = events.filter((ev) => {
+    const isPast = new Date(ev.starts_at).getTime() <= now;
+    if (timeFilter === "upcoming") return !isPast;
+    if (timeFilter === "past") return isPast;
+    return true;
+  });
 
   return (
     <section className="space-y-6">
@@ -131,14 +144,51 @@ export default function AdminDashboard({ notify }) {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-medium text-slate-700">
+          Showing {visibleEvents.length} of {events.length} event{events.length === 1 ? "" : "s"}
+        </p>
+        <div
+          role="group"
+          aria-label="Filter admin events"
+          className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
+        >
+          {ADMIN_FILTERS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              aria-pressed={timeFilter === opt.id}
+              onClick={() => setTimeFilter(opt.id)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                timeFilter === opt.id
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {loading ? (
         <div className="card h-48 animate-pulse bg-slate-100" aria-busy="true" />
-      ) : events.length === 0 ? (
+      ) : visibleEvents.length === 0 ? (
         <div className="card py-12 text-center space-y-3">
-          <p className="text-base font-medium text-slate-800">No events created yet.</p>
-          <button type="button" className="btn" onClick={() => setEditing({})}>
-            Create your first event
-          </button>
+          <p className="text-base font-medium text-slate-800">
+            {events.length === 0
+              ? "No events created yet."
+              : `No ${timeFilter} events found.`}
+          </p>
+          {events.length === 0 ? (
+            <button type="button" className="btn" onClick={() => setEditing({})}>
+              Create your first event
+            </button>
+          ) : (
+            <button type="button" className="btn-secondary" onClick={() => setTimeFilter("all")}>
+              Show all events
+            </button>
+          )}
         </div>
       ) : (
         <div className="card overflow-hidden p-0">
@@ -155,7 +205,7 @@ export default function AdminDashboard({ notify }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {events.map((ev) => {
+                {visibleEvents.map((ev) => {
                   const isPast = new Date(ev.starts_at).getTime() <= now;
                   const hasBookings = (ev.booking_count || 0) > 0;
                   return (
