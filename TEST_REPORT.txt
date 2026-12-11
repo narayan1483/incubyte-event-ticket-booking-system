@@ -17,7 +17,7 @@ app\main.py          13      0   100%
 app\security.py      35      0   100%
 -----------------------------------------------
 TOTAL               251      0   100%
-Result: 32 passed, 1 warning (StarletteDeprecationWarning for httpx) in 15.26s
+Result: 32 passed, 1 warning (StarletteDeprecationWarning for httpx) in 20.76s
 
 ================================================================================
 2. Frontend Vitest Unit & Component Tests
@@ -25,12 +25,12 @@ Result: 32 passed, 1 warning (StarletteDeprecationWarning for httpx) in 15.26s
 Command: npm test --prefix frontend
 Runner: Vitest v2.1.9 (jsdom + @testing-library/react)
 
- ✓ src/rules.test.js (5 tests) 42ms
- ✓ src/App.test.jsx (6 tests) 676ms
+ ✓ src/rules.test.js (5 tests) 53ms
+ ✓ src/App.test.jsx (6 tests) 652ms
 
 Test Files: 2 passed (2)
 Tests:      11 passed (11)
-Duration:   7.31s
+Duration:   9.05s
 
 ================================================================================
 3. Frontend Production Build
@@ -42,7 +42,7 @@ Builder: vite v5.4.21
 dist/index.html                   0.48 kB | gzip:  0.32 kB
 dist/assets/index-DniAvjS1.css   23.03 kB | gzip:  4.38 kB
 dist/assets/index-DZgOto9V.js   174.65 kB | gzip: 54.04 kB
-✓ built in 2.50s
+✓ built in 5.11s
 
 ================================================================================
 4. Live Browser E2E & Persistence Verification (Headless Chrome + Uvicorn + Vite)
