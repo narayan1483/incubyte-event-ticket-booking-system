@@ -209,7 +209,7 @@ export default function Events({ userEmail, notify, onNavigateBookings }) {
             <button
               type="button"
               onClick={onNavigateBookings}
-              className="rounded-lg bg-white/15 px-4 py-2 text-sm font-medium text-white backdrop-blur-xs transition hover:bg-white/25"
+              className="rounded-lg bg-white/15 px-4 py-2 text-sm font-medium text-white backdrop-blur-sm transition hover:bg-white/25"
             >
               View my bookings →
             </button>
